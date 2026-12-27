@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif-doc: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-burgundy-950: #38070f;
+  --color-burgundy-900: #4d0a15;
+  --color-burgundy-800: #66101e;
+  --color-burgundy-700: #7f1728;
+  --color-burgundy-100: #f4e6e8;
+  --color-burgundy-50: #faf4f5;
+
+  --color-gold-700: #7d611c;
+  --color-gold-600: #9a7926;
+  --color-gold-500: #b8933a;
+  --color-gold-200: #e8dbb4;
+
+  --color-paper: #f7f5f0;
+  --color-ink: #1c1917;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+.font-doc-serif {
+  font-family: var(--font-serif-doc);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Official document watermark */
+.draft-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.draft-watermark span {
+  transform: rotate(-32deg);
+  font-family: var(--font-sans);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(127, 23, 40, 0.12);
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* A4 Print Support */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-page {
+    width: 210mm !important;
+    min-height: 297mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    padding: 12mm !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    break-after: page;
+    page-break-after: always;
+    position: relative !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+  }
+
+  .print-page-cover {
+    padding: 0 !important;
+  }
+
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+/* Thin clean scrollbars for tables */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d6d0c4;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b8b0a1;
+}

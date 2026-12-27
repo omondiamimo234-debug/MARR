@@ -1,0 +1,431 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        (request.auth.token.email is string && (
+          request.auth.token.email.lower() == 'amishnetkefoundation@gmail.com'
+          || request.auth.token.email.lower() == 'amishnetkefoundationcollege@gmail.com'
+        ))
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidIntRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function parentBookExists(ownerId) {
+      return exists(/databases/$(database)/documents/books/$(ownerId));
+    }
+
+    // --- Validation Blueprint: ChurchBook ---
+    function hasExactChurchBookKeys(data) {
+      let required = [
+        'ownerId', 'churchName', 'denomination', 'address', 'postalAddress', 'town',
+        'subCounty', 'county', 'officerName', 'officerTitle', 'officerRegRef',
+        'officerPhone', 'officerEmail', 'bookReference', 'internalPrintRef', 'recordTemplate',
+        'serialPrefix', 'serialStartNumber', 'serialPadding', 'autoIncrementSerial',
+        'documentStatus', 'showIndexInBook', 'showPageNumbers',
+        'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(required) && data.keys().hasOnly(required);
+    }
+
+    function isValidChurchBook(data, ownerId) {
+      return hasExactChurchBookKeys(data)
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerId
+        && isStr(data.churchName, 160)
+        && isStr(data.denomination, 120)
+        && isStr(data.address, 240)
+        && isStr(data.postalAddress, 160)
+        && isStr(data.town, 100)
+        && isStr(data.subCounty, 100)
+        && isStr(data.county, 100)
+        && isStr(data.officerName, 140)
+        && isStr(data.officerTitle, 100)
+        && isStr(data.officerRegRef, 80)
+        && isStr(data.officerPhone, 40)
+        && isStr(data.officerEmail, 120)
+        && isStr(data.bookReference, 80)
+        && isStr(data.internalPrintRef, 80)
+        && !data.internalPrintRef.lower().matches('.*(^|[^a-z])gpk([^a-z]|$).*')
+        && (data.recordTemplate == 'form_mh7' || data.recordTemplate == 'church_only')
+        && isStr(data.serialPrefix, 30)
+        && isValidIntRange(data.serialStartNumber, 1, 99999999)
+        && isValidIntRange(data.serialPadding, 1, 8)
+        && data.autoIncrementSerial is bool
+        && (data.documentStatus == 'unofficial_draft' || data.documentStatus == 'internal_working_copy')
+        && data.showIndexInBook is bool
+        && data.showPageNumbers is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Validation Blueprint: MarriageRecord ---
+    function hasExactMarriageRecordKeys(data) {
+      let required = [
+        'ownerId', 'slotNumber', 'serialNumber', 'marriageEntryNo', 'licenseNo',
+        'dateOfMarriage', 'placeOfMarriage', 'subCounty', 'county', 'marriedIn',
+        'groomFullName', 'groomAge', 'groomMaritalStatus', 'groomResidence',
+        'groomCounty', 'groomSubCounty', 'groomOccupation',
+        'groomFatherName', 'groomFatherOccupation', 'groomFatherResidence',
+        'groomMotherName', 'groomMotherOccupation', 'groomMotherResidence',
+        'brideFullName', 'brideAge', 'brideMaritalStatus', 'brideResidence',
+        'brideCounty', 'brideSubCounty', 'brideOccupation',
+        'brideFatherName', 'brideFatherOccupation', 'brideFatherResidence',
+        'brideMotherName', 'brideMotherOccupation', 'brideMotherResidence',
+        'officerName', 'officerDetails',
+        'witness1Name', 'witness1Particulars',
+        'witness2Name', 'witness2Particulars',
+        'groomSignatureDate', 'brideSignatureDate',
+        'witness1SignatureDate', 'witness2SignatureDate', 'officerSignatureDate',
+        'notes', 'status', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(required) && data.keys().hasOnly(required);
+    }
+
+    function isValidMarriageRecord(data, ownerId) {
+      return hasExactMarriageRecordKeys(data)
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerId
+        && isValidIntRange(data.slotNumber, 1, 50)
+        && isStr(data.serialNumber, 60)
+        && isStr(data.marriageEntryNo, 60)
+        && isStr(data.licenseNo, 80)
+        && isStr(data.dateOfMarriage, 40)
+        && isStr(data.placeOfMarriage, 160)
+        && isStr(data.subCounty, 100)
+        && isStr(data.county, 100)
+        && isStr(data.marriedIn, 160)
+        && isStr(data.groomFullName, 140)
+        && isStr(data.groomAge, 12)
+        && isStr(data.groomMaritalStatus, 40)
+        && isStr(data.groomResidence, 180)
+        && isStr(data.groomCounty, 100)
+        && isStr(data.groomSubCounty, 100)
+        && isStr(data.groomOccupation, 120)
+        && isStr(data.groomFatherName, 140)
+        && isStr(data.groomFatherOccupation, 120)
+        && isStr(data.groomFatherResidence, 140)
+        && isStr(data.groomMotherName, 140)
+        && isStr(data.groomMotherOccupation, 120)
+        && isStr(data.groomMotherResidence, 140)
+        && isStr(data.brideFullName, 140)
+        && isStr(data.brideAge, 12)
+        && isStr(data.brideMaritalStatus, 40)
+        && isStr(data.brideResidence, 180)
+        && isStr(data.brideCounty, 100)
+        && isStr(data.brideSubCounty, 100)
+        && isStr(data.brideOccupation, 120)
+        && isStr(data.brideFatherName, 140)
+        && isStr(data.brideFatherOccupation, 120)
+        && isStr(data.brideFatherResidence, 140)
+        && isStr(data.brideMotherName, 140)
+        && isStr(data.brideMotherOccupation, 120)
+        && isStr(data.brideMotherResidence, 140)
+        && isStr(data.officerName, 140)
+        && isStr(data.officerDetails, 180)
+        && isStr(data.witness1Name, 140)
+        && isStr(data.witness1Particulars, 160)
+        && isStr(data.witness2Name, 140)
+        && isStr(data.witness2Particulars, 160)
+        && isStr(data.groomSignatureDate, 40)
+        && isStr(data.brideSignatureDate, 40)
+        && isStr(data.witness1SignatureDate, 40)
+        && isStr(data.witness2SignatureDate, 40)
+        && isStr(data.officerSignatureDate, 40)
+        && isStr(data.notes, 500)
+        && (data.status == 'empty' || data.status == 'draft' || data.status == 'complete')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Validation Blueprint: UserProfile (Client Account) ---
+    function hasExactUserProfileKeys(data) {
+      let required = [
+        'uid', 'email', 'fullName', 'nationalId', 'phone', 'role', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(required) && data.keys().hasOnly(required);
+    }
+
+    function isValidUserProfile(data, uid) {
+      return hasExactUserProfileKeys(data)
+        && isValidId(data.uid)
+        && data.uid == uid
+        && isStr(data.email, 120)
+        && isStr(data.fullName, 140)
+        && isStr(data.nationalId, 30)
+        && isStr(data.phone, 40)
+        && data.role == 'client'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Validation Blueprint: MarriageApplication ---
+    function hasExactApplicationKeys(data) {
+      let required = [
+        'applicantUid', 'applicantEmail', 'applicantIdNumber', 'applicantPhone',
+        'status', 'preferredDate', 'placeOfMarriage', 'subCounty', 'county',
+        'groomFullName', 'groomAge', 'groomMaritalStatus', 'groomResidence',
+        'groomCounty', 'groomSubCounty', 'groomOccupation',
+        'groomFatherName', 'groomFatherOccupation', 'groomFatherResidence',
+        'groomMotherName', 'groomMotherOccupation', 'groomMotherResidence',
+        'brideFullName', 'brideAge', 'brideMaritalStatus', 'brideResidence',
+        'brideCounty', 'brideSubCounty', 'brideOccupation',
+        'brideFatherName', 'brideFatherOccupation', 'brideFatherResidence',
+        'brideMotherName', 'brideMotherOccupation', 'brideMotherResidence',
+        'witness1Name', 'witness1Particulars',
+        'witness2Name', 'witness2Particulars',
+        'applicantNotes', 'assignedSlot', 'assignedSerial',
+        'adminNotes', 'reviewedBy', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(required) && data.keys().hasOnly(required);
+    }
+
+    function isValidApplication(data) {
+      return hasExactApplicationKeys(data)
+        && isValidId(data.applicantUid)
+        && isStr(data.applicantEmail, 120)
+        && isStr(data.applicantIdNumber, 30)
+        && isStr(data.applicantPhone, 40)
+        && (data.status == 'submitted' || data.status == 'under_review' || data.status == 'approved' || data.status == 'returned')
+        && isStr(data.preferredDate, 40)
+        && isStr(data.placeOfMarriage, 160)
+        && isStr(data.subCounty, 100)
+        && isStr(data.county, 100)
+        && isStr(data.groomFullName, 140)
+        && isStr(data.groomAge, 12)
+        && isStr(data.groomMaritalStatus, 40)
+        && isStr(data.groomResidence, 180)
+        && isStr(data.groomCounty, 100)
+        && isStr(data.groomSubCounty, 100)
+        && isStr(data.groomOccupation, 120)
+        && isStr(data.groomFatherName, 140)
+        && isStr(data.groomFatherOccupation, 120)
+        && isStr(data.groomFatherResidence, 140)
+        && isStr(data.groomMotherName, 140)
+        && isStr(data.groomMotherOccupation, 120)
+        && isStr(data.groomMotherResidence, 140)
+        && isStr(data.brideFullName, 140)
+        && isStr(data.brideAge, 12)
+        && isStr(data.brideMaritalStatus, 40)
+        && isStr(data.brideResidence, 180)
+        && isStr(data.brideCounty, 100)
+        && isStr(data.brideSubCounty, 100)
+        && isStr(data.brideOccupation, 120)
+        && isStr(data.brideFatherName, 140)
+        && isStr(data.brideFatherOccupation, 120)
+        && isStr(data.brideFatherResidence, 140)
+        && isStr(data.brideMotherName, 140)
+        && isStr(data.brideMotherOccupation, 120)
+        && isStr(data.brideMotherResidence, 140)
+        && isStr(data.witness1Name, 140)
+        && isStr(data.witness1Particulars, 160)
+        && isStr(data.witness2Name, 140)
+        && isStr(data.witness2Particulars, 160)
+        && isStr(data.applicantNotes, 500)
+        && isValidIntRange(data.assignedSlot, 0, 50)
+        && isStr(data.assignedSerial, 60)
+        && isStr(data.adminNotes, 500)
+        && isStr(data.reviewedBy, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: admins (read-only lookup) ---
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isSelf(uid) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Collection: users (Client Profiles — owner or admin only) ---
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isSelf(uid) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(uid)
+        && isSelf(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(uid)
+        && isSelf(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'fullName', 'nationalId', 'phone', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Collection: applications (Client Marriage Applications) ---
+    match /applications/{applicationId} {
+      allow get: if isValidId(applicationId)
+        && isSignedIn()
+        && (existing().applicantUid == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (existing().applicantUid == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(applicationId)
+        && isSignedIn()
+        && isValidApplication(incoming())
+        && incoming().applicantUid == request.auth.uid
+        && incoming().status == 'submitted'
+        && incoming().assignedSlot == 0
+        && incoming().assignedSerial == ''
+        && incoming().adminNotes == ''
+        && incoming().reviewedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(applicationId)
+        && isValidApplication(incoming())
+        && incoming().applicantUid == existing().applicantUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'assignedSlot', 'assignedSerial', 'adminNotes', 'reviewedBy', 'updatedAt'
+          ]))
+          || (
+            isSignedIn()
+            && existing().applicantUid == request.auth.uid
+            && existing().status == 'returned'
+            && incoming().status == 'submitted'
+            && incoming().assignedSlot == existing().assignedSlot
+            && incoming().assignedSerial == existing().assignedSerial
+            && incoming().adminNotes == existing().adminNotes
+            && incoming().reviewedBy == existing().reviewedBy
+          )
+        );
+
+      allow delete: if isValidId(applicationId) && isAdmin();
+    }
+
+    // --- Collection: books (Authorised Officer Only) ---
+    match /books/{ownerId} {
+      allow get: if isValidId(ownerId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(ownerId)
+        && isAdmin()
+        && request.auth.uid == ownerId
+        && isValidChurchBook(incoming(), ownerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(ownerId)
+        && isValidChurchBook(incoming(), ownerId)
+        && isAdmin()
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'churchName', 'denomination', 'address', 'postalAddress', 'town',
+          'subCounty', 'county', 'officerName', 'officerTitle', 'officerRegRef',
+          'officerPhone', 'officerEmail', 'bookReference', 'internalPrintRef', 'recordTemplate',
+          'serialPrefix', 'serialStartNumber', 'serialPadding', 'autoIncrementSerial',
+          'documentStatus', 'showIndexInBook', 'showPageNumbers', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(ownerId) && isAdmin();
+
+      // --- Subcollection: records (50 Form MH7-referenced entries, admin only) ---
+      match /records/{recordId} {
+        allow get: if isValidId(ownerId)
+          && isValidId(recordId)
+          && isAdmin();
+
+        allow list: if isAdmin();
+
+        allow create: if isValidId(ownerId)
+          && isValidId(recordId)
+          && recordId.matches('^slot_([0][1-9]|[1-4][0-9]|50)$')
+          && isAdmin()
+          && isValidMarriageRecord(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentBookExists(ownerId);
+
+        allow update: if isValidId(ownerId)
+          && isValidId(recordId)
+          && recordId.matches('^slot_([0][1-9]|[1-4][0-9]|50)$')
+          && isValidMarriageRecord(incoming(), ownerId)
+          && isAdmin()
+          && incoming().ownerId == existing().ownerId
+          && incoming().slotNumber == existing().slotNumber
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'serialNumber', 'marriageEntryNo', 'licenseNo',
+            'dateOfMarriage', 'placeOfMarriage', 'subCounty', 'county', 'marriedIn',
+            'groomFullName', 'groomAge', 'groomMaritalStatus', 'groomResidence',
+            'groomCounty', 'groomSubCounty', 'groomOccupation',
+            'groomFatherName', 'groomFatherOccupation', 'groomFatherResidence',
+            'groomMotherName', 'groomMotherOccupation', 'groomMotherResidence',
+            'brideFullName', 'brideAge', 'brideMaritalStatus', 'brideResidence',
+            'brideCounty', 'brideSubCounty', 'brideOccupation',
+            'brideFatherName', 'brideFatherOccupation', 'brideFatherResidence',
+            'brideMotherName', 'brideMotherOccupation', 'brideMotherResidence',
+            'officerName', 'officerDetails',
+            'witness1Name', 'witness1Particulars',
+            'witness2Name', 'witness2Particulars',
+            'groomSignatureDate', 'brideSignatureDate',
+            'witness1SignatureDate', 'witness2SignatureDate', 'officerSignatureDate',
+            'notes', 'status', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(ownerId)
+          && isValidId(recordId)
+          && isAdmin();
+      }
+    }
+  }
+}

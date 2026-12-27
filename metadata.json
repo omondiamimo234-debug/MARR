@@ -1,0 +1,6 @@
+{
+  "name": "Kenya Christian Marriage Book",
+  "description": "Digital filling, 50-record triplicate register, validation, print preview, and draft PDF generator modeled on the Form MA1 reference layout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

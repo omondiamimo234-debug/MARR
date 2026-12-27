@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "ChurchBook": {
+      "title": "ChurchBook",
+      "description": "Church profile, authorised marriage officer details, and serial numbering settings for a 50-record marriage book.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated user UID owning this church marriage book.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "churchName": { "type": "string", "maxLength": 160 },
+        "denomination": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 240 },
+        "postalAddress": { "type": "string", "maxLength": 160 },
+        "town": { "type": "string", "maxLength": 100 },
+        "subCounty": { "type": "string", "maxLength": 100 },
+        "county": { "type": "string", "maxLength": 100 },
+        "officerName": { "type": "string", "maxLength": 140 },
+        "officerTitle": { "type": "string", "maxLength": 100 },
+        "officerRegRef": { "type": "string", "maxLength": 80 },
+        "officerPhone": { "type": "string", "maxLength": 40 },
+        "officerEmail": { "type": "string", "maxLength": 120 },
+        "bookReference": { "type": "string", "maxLength": 80 },
+        "internalPrintRef": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional internal church filing or batch printing reference (GPK government printer codes prohibited)."
+        },
+        "recordTemplate": {
+          "type": "string",
+          "enum": ["form_mh7", "church_only"]
+        },
+        "serialPrefix": { "type": "string", "maxLength": 30 },
+        "serialStartNumber": { "type": "number" },
+        "serialPadding": { "type": "number" },
+        "autoIncrementSerial": { "type": "boolean" },
+        "documentStatus": {
+          "type": "string",
+          "enum": ["unofficial_draft", "internal_working_copy"]
+        },
+        "showIndexInBook": { "type": "boolean" },
+        "showPageNumbers": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "churchName", "denomination", "address", "postalAddress",
+        "town", "subCounty", "county", "officerName", "officerTitle",
+        "officerRegRef", "officerPhone", "officerEmail", "bookReference",
+        "internalPrintRef", "recordTemplate",
+        "serialPrefix", "serialStartNumber", "serialPadding",
+        "autoIncrementSerial", "documentStatus", "showIndexInBook",
+        "showPageNumbers", "createdAt", "updatedAt"
+      ]
+    },
+    "MarriageRecord": {
+      "title": "MarriageRecord",
+      "description": "A single marriage entry (slots 1 to 50) structured on the Form MH7 reference layout.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slotNumber": { "type": "number" },
+        "serialNumber": { "type": "string", "maxLength": 60 },
+        "marriageEntryNo": { "type": "string", "maxLength": 60 },
+        "licenseNo": { "type": "string", "maxLength": 80 },
+        "dateOfMarriage": { "type": "string", "maxLength": 40 },
+        "placeOfMarriage": { "type": "string", "maxLength": 160 },
+        "subCounty": { "type": "string", "maxLength": 100 },
+        "county": { "type": "string", "maxLength": 100 },
+        "marriedIn": { "type": "string", "maxLength": 160 },
+        "groomFullName": { "type": "string", "maxLength": 140 },
+        "groomAge": { "type": "string", "maxLength": 12 },
+        "groomMaritalStatus": { "type": "string", "maxLength": 40 },
+        "groomResidence": { "type": "string", "maxLength": 180 },
+        "groomCounty": { "type": "string", "maxLength": 100 },
+        "groomSubCounty": { "type": "string", "maxLength": 100 },
+        "groomOccupation": { "type": "string", "maxLength": 120 },
+        "groomFatherName": { "type": "string", "maxLength": 140 },
+        "groomFatherOccupation": { "type": "string", "maxLength": 120 },
+        "groomFatherResidence": { "type": "string", "maxLength": 140 },
+        "groomMotherName": { "type": "string", "maxLength": 140 },
+        "groomMotherOccupation": { "type": "string", "maxLength": 120 },
+        "groomMotherResidence": { "type": "string", "maxLength": 140 },
+        "brideFullName": { "type": "string", "maxLength": 140 },
+        "brideAge": { "type": "string", "maxLength": 12 },
+        "brideMaritalStatus": { "type": "string", "maxLength": 40 },
+        "brideResidence": { "type": "string", "maxLength": 180 },
+        "brideCounty": { "type": "string", "maxLength": 100 },
+        "brideSubCounty": { "type": "string", "maxLength": 100 },
+        "brideOccupation": { "type": "string", "maxLength": 120 },
+        "brideFatherName": { "type": "string", "maxLength": 140 },
+        "brideFatherOccupation": { "type": "string", "maxLength": 120 },
+        "brideFatherResidence": { "type": "string", "maxLength": 140 },
+        "brideMotherName": { "type": "string", "maxLength": 140 },
+        "brideMotherOccupation": { "type": "string", "maxLength": 120 },
+        "brideMotherResidence": { "type": "string", "maxLength": 140 },
+        "officerName": { "type": "string", "maxLength": 140 },
+        "officerDetails": { "type": "string", "maxLength": 180 },
+        "witness1Name": { "type": "string", "maxLength": 140 },
+        "witness1Particulars": { "type": "string", "maxLength": 160 },
+        "witness2Name": { "type": "string", "maxLength": 140 },
+        "witness2Particulars": { "type": "string", "maxLength": 160 },
+        "groomSignatureDate": { "type": "string", "maxLength": 40 },
+        "brideSignatureDate": { "type": "string", "maxLength": 40 },
+        "witness1SignatureDate": { "type": "string", "maxLength": 40 },
+        "witness2SignatureDate": { "type": "string", "maxLength": 40 },
+        "officerSignatureDate": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["empty", "draft", "complete"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "slotNumber", "serialNumber", "marriageEntryNo", "licenseNo",
+        "dateOfMarriage", "placeOfMarriage", "subCounty", "county", "marriedIn",
+        "groomFullName", "groomAge", "groomMaritalStatus", "groomResidence",
+        "groomCounty", "groomSubCounty", "groomOccupation", "groomFatherName",
+        "groomFatherOccupation", "groomFatherResidence", "groomMotherName",
+        "groomMotherOccupation", "groomMotherResidence", "brideFullName",
+        "brideAge", "brideMaritalStatus", "brideResidence", "brideCounty",
+        "brideSubCounty", "brideOccupation", "brideFatherName",
+        "brideFatherOccupation", "brideFatherResidence", "brideMotherName",
+        "brideMotherOccupation", "brideMotherResidence", "officerName",
+        "officerDetails", "witness1Name", "witness1Particulars",
+        "witness2Name", "witness2Particulars", "groomSignatureDate",
+        "brideSignatureDate", "witness1SignatureDate", "witness2SignatureDate",
+        "officerSignatureDate", "notes", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private client profile storing National ID number, phone, and immutable role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 120 },
+        "fullName": { "type": "string", "maxLength": 140 },
+        "nationalId": { "type": "string", "maxLength": 30 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["client"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "fullName", "nationalId", "phone", "role", "createdAt", "updatedAt"]
+    },
+    "MarriageApplication": {
+      "title": "MarriageApplication",
+      "description": "Client-submitted marriage application awaiting authorised officer review and assignment into the 50-entry book.",
+      "type": "object",
+      "properties": {
+        "applicantUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantEmail": { "type": "string", "maxLength": 120 },
+        "applicantIdNumber": { "type": "string", "maxLength": 30 },
+        "applicantPhone": { "type": "string", "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "under_review", "approved", "returned"]
+        },
+        "preferredDate": { "type": "string", "maxLength": 40 },
+        "placeOfMarriage": { "type": "string", "maxLength": 160 },
+        "subCounty": { "type": "string", "maxLength": 100 },
+        "county": { "type": "string", "maxLength": 100 },
+        "groomFullName": { "type": "string", "maxLength": 140 },
+        "groomAge": { "type": "string", "maxLength": 12 },
+        "groomMaritalStatus": { "type": "string", "maxLength": 40 },
+        "groomResidence": { "type": "string", "maxLength": 180 },
+        "groomCounty": { "type": "string", "maxLength": 100 },
+        "groomSubCounty": { "type": "string", "maxLength": 100 },
+        "groomOccupation": { "type": "string", "maxLength": 120 },
+        "groomFatherName": { "type": "string", "maxLength": 140 },
+        "groomFatherOccupation": { "type": "string", "maxLength": 120 },
+        "groomFatherResidence": { "type": "string", "maxLength": 140 },
+        "groomMotherName": { "type": "string", "maxLength": 140 },
+        "groomMotherOccupation": { "type": "string", "maxLength": 120 },
+        "groomMotherResidence": { "type": "string", "maxLength": 140 },
+        "brideFullName": { "type": "string", "maxLength": 140 },
+        "brideAge": { "type": "string", "maxLength": 12 },
+        "brideMaritalStatus": { "type": "string", "maxLength": 40 },
+        "brideResidence": { "type": "string", "maxLength": 180 },
+        "brideCounty": { "type": "string", "maxLength": 100 },
+        "brideSubCounty": { "type": "string", "maxLength": 100 },
+        "brideOccupation": { "type": "string", "maxLength": 120 },
+        "brideFatherName": { "type": "string", "maxLength": 140 },
+        "brideFatherOccupation": { "type": "string", "maxLength": 120 },
+        "brideFatherResidence": { "type": "string", "maxLength": 140 },
+        "brideMotherName": { "type": "string", "maxLength": 140 },
+        "brideMotherOccupation": { "type": "string", "maxLength": 120 },
+        "brideMotherResidence": { "type": "string", "maxLength": 140 },
+        "witness1Name": { "type": "string", "maxLength": 140 },
+        "witness1Particulars": { "type": "string", "maxLength": 160 },
+        "witness2Name": { "type": "string", "maxLength": 140 },
+        "witness2Particulars": { "type": "string", "maxLength": 160 },
+        "applicantNotes": { "type": "string", "maxLength": 500 },
+        "assignedSlot": { "type": "number" },
+        "assignedSerial": { "type": "string", "maxLength": 60 },
+        "adminNotes": { "type": "string", "maxLength": 500 },
+        "reviewedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "applicantUid", "applicantEmail", "applicantIdNumber", "applicantPhone",
+        "status", "preferredDate", "placeOfMarriage", "subCounty", "county",
+        "groomFullName", "groomAge", "groomMaritalStatus", "groomResidence",
+        "groomCounty", "groomSubCounty", "groomOccupation", "groomFatherName",
+        "groomFatherOccupation", "groomFatherResidence", "groomMotherName",
+        "groomMotherOccupation", "groomMotherResidence", "brideFullName",
+        "brideAge", "brideMaritalStatus", "brideResidence", "brideCounty",
+        "brideSubCounty", "brideOccupation", "brideFatherName",
+        "brideFatherOccupation", "brideFatherResidence", "brideMotherName",
+        "brideMotherOccupation", "brideMotherResidence", "witness1Name",
+        "witness1Particulars", "witness2Name", "witness2Particulars",
+        "applicantNotes", "assignedSlot", "assignedSerial", "adminNotes",
+        "reviewedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator lookup document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/books/{ownerId}": {
+      "schema": { "$ref": "#/entities/ChurchBook" },
+      "description": "Authorised officer church profile and serial configuration."
+    },
+    "/books/{ownerId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/MarriageRecord" },
+      "description": "Up to 50 marriage record entries belonging to the authorised officer."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Client applicant profile (private to owner and authorised admin)."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/MarriageApplication" },
+      "description": "Marriage applications submitted by clients for officer review."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Read-only admin roster managed outside client SDK."
+    }
+  }
+}
